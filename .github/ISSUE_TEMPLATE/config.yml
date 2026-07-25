@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and design discussion
+    url: https://github.com/oscommunity/neo/discussions
+    about: Discuss open-ended ideas before filing a scoped issue.
+  - name: Security report
+    url: https://github.com/oscommunity/neo/security/advisories/new
+    about: Report security or physical-safety issues privately.

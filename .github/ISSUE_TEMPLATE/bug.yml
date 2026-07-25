@@ -1,0 +1,42 @@
+name: Reproducible bug
+description: Report a reproducible workload, tracing, policy, or platform bug.
+title: "[Bug] "
+labels:
+  - "kind: bug"
+body:
+  - type: markdown
+    attributes:
+      value: Do not include credentials, private hostnames, or proprietary data.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Include workload, inputs, interference schedule, and commands.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Kernel commit/config, architecture, hardware/BSP, and tool versions.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs, traces, metrics, and artifact links.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true

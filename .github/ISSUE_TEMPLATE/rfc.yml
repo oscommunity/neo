@@ -1,0 +1,39 @@
+name: RFC proposal
+description: Propose a public API, policy, protocol, kernel, or governance change.
+title: "[RFC] "
+labels:
+  - "kind: rfc"
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and evidence
+      description: Identify the reproducible workload and measured limitation.
+    validations:
+      required: true
+  - type: textarea
+    id: existing
+    attributes:
+      label: Existing mechanisms evaluated
+      description: Explain cgroup, BPF, real-time, sched_ext, driver, or userspace alternatives.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+    validations:
+      required: true
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: Evaluation and falsifier
+      description: State the locked comparison and what outcome would reject the proposal.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility, security, and rollback
+    validations:
+      required: true

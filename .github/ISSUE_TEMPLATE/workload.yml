@@ -1,0 +1,32 @@
+name: Workload request
+description: Propose an embodied component or end-to-end pipeline.
+title: "[Workload] "
+labels:
+  - "area: workload"
+body:
+  - type: textarea
+    id: value
+    attributes:
+      label: Why this workload matters
+      description: What real robot stack or failure mode does it represent?
+    validations:
+      required: true
+  - type: textarea
+    id: graph
+    attributes:
+      label: Pipeline
+      description: List sensors, models, middleware, algorithms, and actuators.
+    validations:
+      required: true
+  - type: textarea
+    id: resources
+    attributes:
+      label: Expected resources and interfaces
+      description: CPU, accelerator, memory, USB, Ethernet, CAN, storage, and drivers.
+  - type: textarea
+    id: reproducibility
+    attributes:
+      label: Reproducibility plan
+      description: Inputs, models, licensing, hardware needs, and measurable outcomes.
+    validations:
+      required: true
