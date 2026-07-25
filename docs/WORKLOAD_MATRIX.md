@@ -5,9 +5,14 @@ Status: initial characterization plan
 The matrix is workload-driven. It does not assume in advance that scheduling,
 memory, middleware, drivers, or device queues are the dominant problem.
 
+Named software appears here only as a candidate adapter for a resource path.
+It is not the project definition, a compatibility promise, or a fixed benchmark
+suite. M0 selects the smallest set of adapters needed to exercise distinct
+sensor, compute, middleware, and control paths.
+
 ## Component classes
 
-| Class | Initial candidates | Primary resources and interfaces |
+| Class | Example adapters | Primary resources and interfaces |
 |---|---|---|
 | RGB-D cameras | RealSense, Orbbec front/wrist devices | USB3, V4L2/vendor SDK, CPU copy/convert, memory bandwidth |
 | LiDAR | Livox MID360 | Ethernet/UDP, IRQ/softirq, packet queues, timestamping |
@@ -25,8 +30,8 @@ memory, middleware, drivers, or device queues are the dominant problem.
 ### P0: Sensor and inference contention
 
 ```text
-RGB-D camera -> preprocess -> YOLO/SAM2/CLIP
-MID360       -> packet decode -> FAST-LIO2
+high-rate sensor -> preprocess -> accelerator inference
+network sensor   -> decode     -> localization
 ```
 
 Purpose:
@@ -38,10 +43,10 @@ Purpose:
 ### P1: Mobile manipulation
 
 ```text
-RGB-D + MID360
-   -> FAST-LIO2 / RTAB-Map
-   -> Nav2
-   -> VLA / MoveIt 2
+multimodal sensors
+   -> localization / mapping
+   -> navigation / planning
+   -> policy / control
    -> base and arm gateway
 ```
 
@@ -83,9 +88,9 @@ Purpose:
 | ID | Foreground workload | Interferer | Questions |
 |---|---|---|---|
 | I0 | 100 Hz controller | CPU stress and logging | Deadline misses, scheduler latency, cgroup isolation |
-| I1 | FAST-LIO2 | YOLO/SAM2/VLA inference | CPU/GPU/memory contention, localization drift |
-| I2 | Nav2 | RTAB-Map database activity | I/O and memory pressure, planner/controller jitter |
-| I3 | MoveIt 2 execution | VLA inference burst | planning/control latency and priority inversion |
+| I1 | localization | accelerator inference | CPU/accelerator/memory contention, localization drift |
+| I2 | navigation controller | mapping database activity | I/O and memory pressure, planner/controller jitter |
+| I3 | manipulation controller | policy inference burst | planning/control latency and priority inversion |
 | I4 | dual RGB-D capture | LiDAR packet burst | USB/Ethernet IRQ load, drops, timestamp skew |
 | I5 | complete pipeline | thermal/power cap | graceful degradation and admission policy |
 | I6 | task B controller | delayed task A completion | stale work and device-queue behavior |
@@ -93,13 +98,13 @@ Purpose:
 
 ## Existing-mechanism policy variants
 
-1. `Stock`: stock Linux 7 configuration and application defaults.
+1. `Stock`: the target kernel configuration and application defaults.
 2. `Pinned`: CPU affinity, IRQ affinity, priorities, and static resource tuning.
 3. `Cgroup`: cgroup v2 CPU, cpuset, memory, I/O, freeze, and kill policies.
 4. `Realtime`: PREEMPT_RT/SCHED_DEADLINE for the selected control path.
 5. `BPFObserve`: BPF tracing, ring buffers, and PSI-driven telemetry.
 6. `BPFEnforce`: BPF LSM device-access policy and cgroup-aware enforcement.
-7. `SchedExt`: workload-aware BPF scheduler pinned to an exact Linux 7 build.
+7. `SchedExt`: workload-aware BPF scheduler pinned to an exact kernel build.
 8. `Combined`: the best existing-mechanism composition found without new
    kernel UAPI.
 9. `KernelGapFix`: included only after a measured gap justifies kernel or
@@ -123,9 +128,9 @@ Pipeline:
 - sensor-to-perception, perception-to-plan, plan-to-command, and full
   sensor-to-actuator latency distributions;
 - control deadline miss rate and maximum consecutive misses;
-- ROS 2/Dora callback and queue latency;
-- SLAM trajectory error/loss, Nav2 progress/success, MoveIt 2 planning and
-  execution success, and VLA task success;
+- middleware callback and queue latency;
+- localization error/loss, navigation progress, planning and execution success,
+  and policy task success;
 - stale work, duplicate commands, recovery time, and live obligations.
 
 ## Characterization rule

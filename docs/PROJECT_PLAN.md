@@ -4,16 +4,16 @@ Status: proposed project charter
 
 Date: 2026-07-25
 
-Primary platform: generic ARM64 Linux 7, starting with QEMU `virt`; Jetson and
-other available ARM64 boards are hardware backends
+Primary platform: upstream-oriented Linux on generic ARM64, starting with QEMU
+`virt`; physical ARM64 boards are hardware backends
 
 ## 1. Product promise
 
-Neo is a Linux 7 workload laboratory and resource manager for embodied-robot
+Neo is a Linux workload laboratory and resource manager for embodied-robot
 stacks. It first asks:
 
-1. How do representative camera, LiDAR, VLA, perception, SLAM, planning,
-   navigation, middleware, and control workloads consume and contend for Linux
+1. How do representative sensor ingress, accelerator inference, localization,
+   planning, middleware, and control stages consume and contend for Linux
    resources on ARM64?
 2. Which latency, jitter, drop, pressure, priority, lifecycle, and device-queue
    failures are reproducible under realistic workload combinations?
@@ -24,7 +24,7 @@ stacks. It first asks:
 The concrete promise is:
 
 > Neo provides reproducible embodied workload profiles, cross-layer traces, and
-> resource policies on Linux 7; every proposed kernel extension must be
+> resource policies on Linux; every proposed kernel extension must be
 > justified by a real workload failure that the best applicable existing Linux
 > mechanism does not solve.
 
@@ -35,7 +35,7 @@ central problem.
 
 Primary users:
 
-- developers debugging ROS 2, Dora, VLA, and WAM robot stacks;
+- developers debugging end-to-end robot stacks;
 - driver and runtime developers testing failure behavior;
 - platform teams tuning ARM64 robot computers;
 - CI systems that need reproducible robot-domain fault injection;
@@ -45,8 +45,8 @@ Primary users:
 Capabilities that are not available as one enforceable facility in a typical
 ARM64/Linux robot stack:
 
-- a reproducible suite spanning sensors, AI inference, SLAM, planning,
-  navigation, middleware, and control;
+- a reproducible suite spanning sensor ingress, accelerator inference,
+  localization, planning, middleware, and control;
 - cross-resource characterization across CPU, accelerators, memory, I/O,
   interrupts, thermal limits, and device queues;
 - comparable stock, static-tuned, cgroup, real-time, BPF, and `sched_ext`
@@ -61,10 +61,11 @@ ARM64/Linux robot stack:
 ## 3. Non-goals for the first release
 
 - a custom CPU ISA or Linux architecture port;
-- a replacement for ROS 2, Dora, CUDA, TensorRT, or Linux;
+- a replacement for Linux, robot middleware, accelerator runtimes, or robot
+  frameworks;
 - a new on-disk filesystem;
-- instruction-level or bit-exact replay of Jetson GPU execution;
-- hard-real-time guarantees for an entire VLA pipeline;
+- instruction-level or bit-exact replay of accelerator execution;
+- hard-real-time guarantees for an entire foundation-model pipeline;
 - automatic rollback of the physical world;
 - unrelated kernel rewrites outside the embodied-effect contract.
 
@@ -122,14 +123,14 @@ results and commands may already be buffered elsewhere.
 ## 5. Technical architecture
 
 ```text
-ROS 2 / Dora / native robot application
+robot application / middleware
                   |
         neo-agent / neoctl
  task epochs, gateway, trace, replay
                   |
       libbpf maps and ring buffers
                   |
-      existing Linux 7 mechanisms
+        existing Linux mechanisms
  cgroup v2 | BPF LSM | tracing | sched_ext
  PSI | pidfd | SCHED_DEADLINE | PREEMPT_RT
                   |
@@ -138,7 +139,7 @@ ROS 2 / Dora / native robot application
       virtual or physical actuator
 ```
 
-### 5.1 Existing Linux 7 mechanisms first
+### 5.1 Existing Linux mechanisms first
 
 The MVP does not introduce a syscall, miscdevice, or new subsystem. It first
 builds and measures a composition of existing kernel mechanisms:
@@ -166,10 +167,10 @@ This is still kernel work: eBPF, BPF LSM, and `sched_ext` policies execute in th
 kernel and are verified/managed through Linux kernel interfaces. The project
 simply avoids changing core Linux before demonstrating a missing mechanism.
 
-The initial Linux 7 configuration enables at least BPF, BPF JIT, BTF, cgroup
+The initial kernel configuration enables at least BPF, BPF JIT, BTF, cgroup
 BPF, BPF LSM, `sched_ext`, PSI, and the tracing/selftest facilities required by
-the selected programs. The exact config and feature probe are shipped and
-tested rather than assumed.
+the selected programs. Neo records the exact kernel commit and config and tests
+capabilities directly rather than inferring them from a version number.
 
 ### 5.2 Userspace control plane
 
@@ -182,7 +183,7 @@ The Rust userspace components provide:
 - `neo-agent` for creating cgroups, loading BPF objects, updating BPF maps,
   monitoring pidfds/PSI, and controlling the actuator gateway;
 - `neoctl` for task epochs, fault campaigns, inspection, and replay;
-- `neo-runtime` adapters for ROS 2, Dora, and native applications;
+- `neo-runtime` adapters for middleware and native applications;
 - causal graph construction and monotonic event sequencing;
 - MCAP trace storage;
 - offline replay with physical outputs disabled;
@@ -191,8 +192,8 @@ The Rust userspace components provide:
 Inference accelerators are initially treated as opaque asynchronous devices.
 Neo records model and configuration identity, input identity, output digest,
 completion order, timing, and deadline status. Replay may substitute the
-recorded output. Rerunning CUDA/TensorRT is a separate, non-bit-exact validation
-mode.
+recorded output. Rerunning a vendor accelerator stack is a separate,
+non-bit-exact validation mode.
 
 ### 5.3 What "userspace driver" means
 
@@ -209,7 +210,7 @@ Neo distinguishes three cases:
    driver.
 
 Custom PCIe or FPGA devices may be suitable for VFIO/IOMMUFD. CAN, serial, USB,
-Jetson GPU, and vendor camera stacks should not be casually reimplemented as
+vendor accelerator, and camera stacks should not be casually reimplemented as
 userspace drivers. For those devices, Neo integrates through their existing
 kernel driver or through a dedicated kernel/safety-controller gateway.
 
@@ -248,7 +249,8 @@ The virtual lane provides:
 - driver protocol fuzzing;
 - architecture-independent tests without a custom ISA.
 
-QEMU instruction record/replay does not cover external CUDA or physical devices;
+QEMU instruction record/replay does not cover external accelerators or physical
+devices;
 all such inputs must remain broker-mediated and logged.
 
 ### 5.7 Gap gate for new kernel code
@@ -278,15 +280,15 @@ or an actuator has reached a safe state.
 
 ## 6. Milestones and gates
 
-### M0: Linux 7 mechanism inventory and executable contract
+### M0: kernel capability inventory and executable contract
 
 Deliver:
 
 - the workload matrix in `docs/WORKLOAD_MATRIX.md`;
-- workload manifests for sensor, inference, SLAM/planning/navigation, and
-  control components;
+- workload manifests for sensor, inference, localization, planning, and control
+  components;
 - trace schema and the initial effect lifecycle state machine;
-- Linux 7 ARM64 configuration and QEMU `virt` boot;
+- an exact ARM64 kernel configuration and QEMU `virt` boot;
 - a capability/coverage matrix for cgroup v2, BPF LSM, tracing, BPF ringbuf,
   `sched_ext`, PSI, pidfd, real-time policies, dma-buf/fence, and relevant
   driver interfaces;
@@ -313,12 +315,11 @@ Deliver:
 - BPF causal tracing and ring-buffer export;
 - one `sched_ext` policy experiment plus SCHED_DEADLINE/PREEMPT_RT comparison;
 - delayed virtual actuator gateway using existing Linux interfaces;
-- representative RealSense/Orbbec/MID360 and
-  YOLO/CLIP/SAM2/VLA/ROS2/Dora/SLAM/planning/navigation profiles as hardware and
-  software availability permits;
+- representative sensor, inference, localization, planning, and control
+  profiles selected for distinct resource paths;
 - record, fault, replay, and inspect CLI commands;
 - MCAP trace and effect receipts;
-- ROS 2 or Dora adapter;
+- one middleware adapter;
 - ARM64 QEMU CI, with x86_64 build/testing where useful.
 
 Gate:
@@ -354,7 +355,8 @@ Deliver:
 
 Gate:
 
-- the virtual and Jetson lanes consume the same protocol and conformance tests.
+- the virtual and physical-board lanes consume the same protocol and
+  conformance tests.
 
 ### M4: Minimal kernel extension/RFC, only if the gap gate is met
 
@@ -379,7 +381,7 @@ Gate:
 | ID | Claim | Falsifier |
 |---|---|---|
 | C1 | Neo can reproducibly characterize representative embodied pipelines and interference. | Repeated runs cannot reproduce the reported trend or localize it to components/resources. |
-| C2 | Existing Linux 7 policies can be compared apples-to-apples under the same workload and fault schedule. | A policy comparison changes workload, input, model, or success criteria. |
+| C2 | Existing Linux policies can be compared apples-to-apples under the same workload and fault schedule. | A policy comparison changes workload, input, model, or success criteria. |
 | C3 | The selected existing-mechanism composition improves at least one end-to-end metric without hiding failures or unacceptable regressions. | Improvement disappears under the locked protocol or harms required control/task outcomes. |
 | C4 | Every proposed kernel extension corresponds to a measured gap left by the best applicable existing mechanism. | cgroup/BPF/RT/sched_ext/driver configuration solves the same case adequately. |
 | C5 | For the stale-action stress case, old-epoch commands are either rejected before dispatch or explicitly reported as already-started live obligations. | A stale effect executes silently or is falsely reported cancelled. |
@@ -393,12 +395,12 @@ For every direct comparison, lock:
 - fault schedule and random seed;
 - task and switch time;
 - device interface and control frequency;
-- kernel, Jetson BSP, firmware, and power mode;
+- kernel, board BSP, firmware, and power mode;
 - success and failure labels.
 
 ### 7.3 Baselines
 
-1. `Stock`: stock Linux 7 and application defaults.
+1. `Stock`: the target kernel and application defaults.
 2. `Pinned`: conventional affinity, priority, IRQ, and static tuning.
 3. `Cgroup`: cgroup v2 resource/lifecycle policy.
 4. `Realtime`: PREEMPT_RT/SCHED_DEADLINE for the selected critical path.
@@ -472,7 +474,7 @@ Every evaluation bundle records:
 
 - source commit and dirty state;
 - kernel release/commit and configuration;
-- Jetson model, BSP/JetPack tag, firmware, power mode, and device manifest;
+- board model, BSP tag, firmware, power mode, and device manifest;
 - Rust/LLVM/tool versions;
 - policy/model/configuration identity;
 - fault schedule and random seed;
@@ -487,29 +489,27 @@ The canonical kernel upstream is Torvalds' Linux tree. Rust support is already
 part of Linux. Kernel changes should ultimately follow normal subsystem and Rust
 mailing-list review, not rely on GitHub pull requests as the acceptance path.
 
-As of 2026-07-25:
-
-- mainline development is at 7.2-rc4, stable is 7.1.5, and the current
-  linux-next snapshot is `next-20260723`;
-- 6.18.y and 6.12.y are longterm series projected through December 2028.
+Neo is not branded around a kernel major version. Kernel capability and exact
+source identity matter more than the release number. Every result bundle pins
+the kernel commit, configuration, toolchain, patches, and relevant firmware.
 
 Use:
 
-- Linux 7.1.y as the initial stable development and demonstration line;
-- current Torvalds mainline/7.2-rc for `neo-next` development;
+- a current stable or selected LTS release for reproducible demonstrations;
+- current Torvalds mainline for development intended to become upstream work;
 - dated `linux-next` snapshots for CI and conflict discovery, not as a product
   branch;
-- 6.18.y only as an optional LTS compatibility lane;
-- the exact board vendor BSP tag when a physical ARM64 board cannot run the
-  selected upstream Linux 7 kernel directly.
+- the exact board-vendor BSP tag when a physical ARM64 board cannot run the
+  selected upstream kernel directly.
 
 ### 8.2 Dual-lane policy
 
 Upstream lane:
 
-- never merge NVIDIA vendor code;
+- never merge board-vendor code into the upstream lane;
 - maintain small, bisectable feature branches;
-- test latest mainline, 6.18.y, and dated linux-next;
+- test current mainline, the selected stable/LTS baseline, and dated
+  linux-next;
 - send Rust patches to both the relevant subsystem and Rust lists;
 - contact subsystem maintainers early and send an RFC for major abstractions.
 
@@ -530,20 +530,19 @@ in both lanes.
 The `oscommunity` organization already contains `linux_lkl`, a fork of
 `lkl/linux`. Do not repurpose it.
 
-Initial repositories:
+Current repository:
 
-1. `oscommunity/linux` — fork of `torvalds/linux`, used to pin/test Linux 7,
-   carry kernel configuration and selftest work, and later host `neo-next`
-   patches only if the gap gate is met.
-2. `oscommunity/neo` — specification, Rust userspace control plane, adapters,
-   tests, documentation, evaluation artifacts, and demos.
-3. `oscommunity/neo-platforms` — exact board/BSP manifests, patch queues, build
-   scripts, and hardware validation; no copied proprietary components.
+- `oscommunity/neo` — specification, userspace control plane, adapters, tests,
+  documentation, evaluation artifacts, and demos.
 
-Create later only when needed:
+Create later only when the corresponding boundary is real:
 
+- `oscommunity/linux`, a fork of `torvalds/linux`, only when a measured gap
+  requires a kernel patch queue, selftests, or `neo-next` work;
+- `oscommunity/neo-platforms` when physical board/BSP manifests and patch queues
+  need an independent release cadence;
 - `oscommunity/neo-ci` for large CI tooling or images;
-- a QEMU fork only if a standalone vhost-user backend is insufficient;
+- a QEMU fork only if a standalone backend is insufficient;
 - an out-of-tree Rust module template pinned to an exact kernel branch.
 
 Suggested kernel-fork branches, modeled on Rust-for-Linux:
@@ -556,18 +555,19 @@ GitHub is used for project issues, design documents, internal PR review, CI, and
 discoverability. Upstream kernel submission remains patch-based through the
 appropriate mailing lists and maintainer trees.
 
-## 10. Immediate decisions before remote creation
+## 10. Immediate implementation decisions
 
-1. Confirm the public project name and repository names.
+1. Select two pipelines that exercise distinct resource paths and can run
+   reproducibly.
 2. Select the first physical ARM64 board and exact kernel/BSP release; QEMU
-   ARM64 is the mandatory initial platform and does not block kernel work.
+   ARM64 remains the reproducible base platform.
 3. Select the first actuator interface: mock, CAN, serial, USB, or a specific
    robot.
-4. Select the first application integration: native demo, ROS 2, or Dora.
+4. Select the first application integration: a native demo or one middleware
+   adapter.
 5. Freeze the M0 stale-completion scenario and trace schema.
-6. Create `oscommunity/linux` from `torvalds/linux` and `oscommunity/neo` after
-   the public names and M0 contract are confirmed; do not add a new UAPI before
-   the existing-mechanism matrix and fault campaign are complete.
+6. Do not create a kernel fork or add new UAPI before the existing-mechanism
+   matrix and fault campaign demonstrate a residual gap.
 
 ## 11. Primary references
 
