@@ -1,6 +1,6 @@
 # Neo
 
-Linux 7 workload laboratory and resource manager for embodied robotics.
+Workload laboratory and resource manager for embodied robotics on Linux.
 
 ## Why Neo?
 
@@ -8,12 +8,11 @@ An embodied robot is not one application. It is a continuously interacting
 system of cameras, LiDAR, perception and foundation models, middleware, SLAM,
 planning, navigation, control, drivers, and accelerators.
 
-Real stacks combine components such as RealSense, Orbbec, Livox MID360, VLA
-inference, YOLO, CLIP, SAM2, ROS 2, Dora, RTAB-Map, FAST-LIO2, MoveIt 2, and
-Nav2. They contend for CPU time, GPU/NPU queues, memory bandwidth, USB and
-Ethernet ingress, interrupts, storage, power, and thermal headroom. A failure
-seen by the robot may originate several layers below the application that
-reports it.
+Representative pipelines combine high-rate sensor ingress, accelerator-backed
+inference, middleware executors, localization, planning, and control. These
+stages contend for CPU time, accelerator queues, memory bandwidth, I/O,
+interrupts, storage, power, and thermal headroom. A failure seen by the robot
+may originate several layers below the application that reports it.
 
 Linux already provides powerful mechanisms including cgroup v2, eBPF, BPF LSM,
 `sched_ext`, PSI, pidfds, PREEMPT_RT, SCHED_DEADLINE, dma-buf, and mature driver
@@ -24,7 +23,8 @@ Neo starts there. It does not invent a kernel problem first.
 
 ## Goals
 
-- Build reproducible end-to-end embodied workloads on generic ARM64 Linux 7.
+- Build reproducible end-to-end embodied workloads on Linux, with ARM64 as the
+  primary deployment architecture.
 - Attribute latency, jitter, drops, pressure, interference, and failures across
   application, middleware, scheduler, memory, I/O, driver, and device layers.
 - Compare stock Linux, static tuning, cgroup, real-time policies, eBPF/LSM,
@@ -39,7 +39,8 @@ Neo starts there. It does not invent a kernel problem first.
 ## Non-goals
 
 - A new CPU ISA or Linux architecture port.
-- A replacement for Linux, ROS 2, Dora, CUDA, TensorRT, or robot frameworks.
+- A replacement for Linux, robot middleware, accelerator runtimes, or robot
+  frameworks.
 - A benchmark that reports only aggregate utilization without causal evidence.
 - Kernel patches justified only by hypothetical workloads.
 - Claims of deterministic physical-world rollback or bit-identical GPU replay.
@@ -47,14 +48,11 @@ Neo starts there. It does not invent a kernel problem first.
 ## Initial scope
 
 ```text
-Sensors                 AI and perception       Robot software
-RealSense / Orbbec  ->  YOLO / CLIP / SAM2  -> ROS 2 / Dora
-Livox MID360        ->  VLA inference        -> RTAB-Map / FAST-LIO2
-                                               MoveIt 2 / Nav2 / control
-                              |
-                              v
-                    Linux 7 on ARM64
-        cgroup v2 | eBPF/LSM | sched_ext | PSI | RT
+sensor ingress -> perception / localization -> planning / policy -> control
+                                      |
+                                      v
+                             Linux on ARM64
+                 cgroup v2 | eBPF/LSM | sched_ext | PSI | RT
 ```
 
 QEMU ARM64 `virt` is the reproducible base platform. Physical ARM64 boards are
@@ -72,9 +70,9 @@ manifests.
 
 ## Current stage
 
-Neo is in M0: community bootstrap, workload selection, Linux 7 configuration,
-and measurement protocol definition. No performance or kernel claims have been
-established yet.
+Neo is in M0: workload selection, kernel capability inventory, and measurement
+protocol definition. No performance or kernel claims have been established
+yet.
 
 See:
 

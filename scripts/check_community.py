@@ -23,6 +23,7 @@ REQUIRED = (
     "docs/WORKLOAD_MATRIX.md",
 )
 LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+HAN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 
 
 def main() -> int:
@@ -39,6 +40,11 @@ def main() -> int:
         for number, line in enumerate(text.splitlines(), start=1):
             if line.rstrip() != line:
                 errors.append(f"{relative}:{number}: trailing whitespace")
+            if HAN.search(line):
+                errors.append(
+                    f"{relative}:{number}: public project documentation "
+                    "must use English"
+                )
 
         for match in LINK.finditer(text):
             target = match.group(1).split("#", 1)[0]
