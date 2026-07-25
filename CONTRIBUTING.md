@@ -3,6 +3,13 @@
 Thank you for helping build a reproducible Linux platform for embodied
 robotics.
 
+## Project language
+
+English is the working language for all public Neo content, including
+documentation, Issues, Discussions, pull requests, reviews, commit messages,
+and code comments. Keeping one project language prevents parallel
+translations from drifting apart.
+
 ## Before opening code
 
 - Use Discussions for open-ended ideas and questions.

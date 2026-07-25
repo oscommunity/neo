@@ -2,8 +2,6 @@
 
 Linux 7 workload laboratory and resource manager for embodied robotics.
 
-[中文说明](README.zh-CN.md)
-
 ## Why Neo?
 
 An embodied robot is not one application. It is a continuously interacting
